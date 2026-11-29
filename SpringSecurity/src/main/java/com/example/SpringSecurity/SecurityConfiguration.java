@@ -1,0 +1,36 @@
+
+package com.example.SpringSecurity;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.config.http.SessionCreationPolicy;
+
+@Configuration
+@EnableWebSecurity
+public class SecurityConfiguration {
+
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+
+        // CSRF enabled
+        http.csrf(Customizer.withDefaults());
+
+        http.authorizeHttpRequests(request ->
+                request.anyRequest().authenticated());
+
+        // Form login
+        http.formLogin(Customizer.withDefaults());
+
+        http.httpBasic(Customizer.withDefaults());
+
+        // Session maintained when required
+        http.sessionManagement(session ->
+                session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED));
+
+        return http.build();
+    }
+}
