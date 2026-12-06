@@ -1,2 +1,6 @@
-/mvnw text eol=lf
-*.cmd text eol=crlf
+target/
+*.class
+.idea/
+.vscode/
+*.iml
+.DS_Store
