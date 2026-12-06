@@ -1,188 +1,175 @@
-# LRU Cache – Low-Level Design (Java)
+# Movie Booking System – Low-Level Design (Java)
 
-A GitHub-ready implementation of a **Least Recently Used (LRU) Cache** using Java, object-oriented design, a HashMap, and a Doubly Linked List.
+A simple, extensible movie ticket booking system built with Java 17 and object-oriented design. It demonstrates movie/show management, seat selection, price calculation, payment abstraction, booking confirmation, cancellation, and prevention of double booking.
 
-## 1. What is an LRU Cache?
+## Features
 
-An LRU Cache stores a limited number of key-value pairs. When the cache is full and a new item is added, it removes the item that has not been used for the longest time.
+- Movie, theatre, screen, seat, and show domain models.
+- Regular and premium seat pricing.
+- View available seats for a show.
+- Book one or more seats.
+- Atomic seat reservation to prevent double booking.
+- Payment gateway interface with a demo implementation.
+- Release reserved seats if payment fails.
+- Cancel a confirmed booking and release its seats.
+- JUnit tests for core booking scenarios.
 
-Example with capacity `2`:
-
-1. `put(1, "A")` → cache contains `1`
-2. `put(2, "B")` → cache contains `2, 1` (most recent first)
-3. `get(1)` → key `1` becomes most recently used: `1, 2`
-4. `put(3, "C")` → key `2` is evicted: `3, 1`
-
-## 2. Project versions
-
-### Basic implementation
-Package: `com.example.lru.basic`
-
-- Generic key and value types.
-- HashMap for key-to-node lookup.
-- Doubly Linked List for usage order.
-- `get`, `put`, `size`, `containsKey`, `capacity`, and `clear`.
-- Not thread-safe.
-
-### Advanced implementation
-Class: `com.example.lru.advanced.AdvancedLRUCache`
-
-Includes the basic LRU behavior plus:
-- Thread-safe public operations using `synchronized`.
-- Hit, miss, and eviction counters.
-- Hit-rate calculation.
-- Statistics reset when `clear()` is called.
-
-## 3. LLD / class design
+## Project structure
 
 ```text
-                  +----------------------+
-                  |       LRUCache       |
-                  |----------------------|
-                  | capacity             |
-                  | HashMap<K, Node>     |
-                  | DoublyLinkedList     |
-                  |----------------------|
-                  | get(key)             |
-                  | put(key, value)      |
-                  | size()               |
-                  | clear()              |
-                  +----------+-----------+
-                             |
-                 uses        |        uses
-             +---------------+----------------+
-             |                                |
-+------------v-----------+        +-----------v-----------+
-|       HashMap           |        |   DoublyLinkedList    |
-| key -> Node reference   |        | MRU <-> ... <-> LRU   |
-+-------------------------+        +-----------------------+
+Movie-Booking-System-LLD/
+├── src/
+│   ├── main/java/com/example/moviebooking/
+│   │   ├── MovieBookingApplication.java
+│   │   ├── model/
+│   │   │   ├── Movie.java
+│   │   │   ├── Theatre.java
+│   │   │   ├── Screen.java
+│   │   │   ├── Seat.java
+│   │   │   ├── Show.java
+│   │   │   ├── Booking.java
+│   │   │   ├── SeatType.java
+│   │   │   ├── SeatStatus.java
+│   │   │   └── BookingStatus.java
+│   │   ├── payment/
+│   │   │   ├── PaymentGateway.java
+│   │   │   └── DemoPaymentGateway.java
+│   │   └── service/
+│   │       └── BookingService.java
+│   └── test/java/com/example/moviebooking/
+│       └── BookingServiceTest.java
+├── pom.xml
+├── .gitignore
+└── README.md
 ```
 
-The basic list uses two sentinel nodes (`head` and `tail`). The first real node after `head` is the most recently used (MRU); the last real node before `tail` is the least recently used (LRU).
+## Main LLD classes
 
-## 4. Why use both data structures?
+| Class | Responsibility |
+|---|---|
+| Movie | Stores movie information |
+| Theatre | Stores theatre information and screens |
+| Screen | Owns the seats available in a screen |
+| Seat | Stores seat row, number, and type |
+| Show | Connects a movie, theatre, screen, time, prices, and seat availability |
+| Booking | Stores booking details and status |
+| BookingService | Handles booking, cancellation, and validation |
+| PaymentGateway | Abstraction for payment processing |
 
-- **HashMap:** Finds a node by key in O(1) average time.
-- **Doubly Linked List:** Moves a node and removes the least recently used node in O(1) time.
-- Together, they allow both `get` and `put` to run in O(1) average time.
+## Booking flow
 
-## 5. Complexity analysis
+```text
+User selects a show
+        |
+View available seats
+        |
+Select seats
+        |
+Validate seat IDs and calculate price
+        |
+Reserve all seats atomically
+        |
+Process payment
+    /          \
+Success       Failure
+  |              |
+Create         Release seats
+booking        and return error
+  |
+Show confirmation
+```
 
-| Operation | Average time |
-|---|---:|
-| `get(key)` | O(1) |
-| `put(key, value)` | O(1) |
-| `containsKey(key)` | O(1) |
-| `size()` | O(1) |
-| Eviction | O(1) |
+## Technologies
 
-Space complexity: **O(capacity)**.
+- Java 17+
+- Maven
+- JUnit 5
+- Collections Framework
+- OOP, encapsulation, abstraction, and composition
 
-HashMap operations are O(1) on average, not an absolute worst-case guarantee.
+## Run locally
 
-## 6. Requirements
-
-- Java 17 or later
-- Maven 3.8 or later
-
-Check your setup:
+Check Java and Maven:
 
 ```bash
 java -version
 mvn -version
 ```
 
-## 7. Run the project
-
-From the project root:
+Compile:
 
 ```bash
 mvn clean compile
-mvn exec:java -Dexec.mainClass="com.example.lru.Main"
 ```
 
-If the Maven exec plugin is not configured locally, run `com.example.lru.Main` directly from IntelliJ or VS Code after importing the Maven project.
-
-## 8. Run unit tests
+Run tests:
 
 ```bash
 mvn test
 ```
 
-Tests cover:
-- Successful lookup and cache miss.
-- Least recently used eviction.
-- Updating an existing key.
-- Invalid capacity and null key validation.
-- Clear operation.
-- Advanced cache statistics.
+Run the demo:
 
-## 9. Example output
-
-```text
-=== Basic LRU Cache ===
-get(1): One
-get(2): Not found
-get(3): Three
-
-=== Advanced LRU Cache ===
-Size: 2
-Hits: 2
-Misses: 1
-Evictions: 1
-Hit rate: 66.67%
+```bash
+mvn exec:java -Dexec.mainClass="com.example.moviebooking.MovieBookingApplication"
 ```
 
-## 10. GitHub upload
+If the Maven exec command is unavailable, run `MovieBookingApplication.java` directly from IntelliJ or VS Code after importing the Maven project.
 
-Create a new empty GitHub repository named `LRU-Cache-LLD`. Do not initialize it with a README if you already have this local README.
+## Example output
 
-Open a terminal in this project folder and run:
+```text
+Movie: The Example Movie (Tamil, 150 mins)
+Theatre: Example Cinemas, Coimbatore
+Available seats: [A1, A2, B1, B2]
+Payment successful for USER-101: Rs. 400.00
+Booking confirmed: Booking{...}
+Available seats after booking: [A2, B2]
+Booking cancelled: true
+Available seats after cancellation: [A1, A2, B1, B2]
+```
+
+## Important design decisions
+
+1. `Show.reserveSeats()` is synchronized and reserves all requested seats only when every seat is available.
+2. `BookingService` reserves seats before payment. If payment fails or throws an exception, it releases the seats.
+3. `PaymentGateway` is an interface, so a real payment provider can replace the demo implementation.
+4. `BookingService` uses in-memory maps for this learning project. A production system should use a database transaction, persistent repositories, payment idempotency, and temporary seat-hold expiry.
+5. Cancellation here releases seats immediately. Real services should apply cancellation windows, refund processing, and cancellation fees.
+
+## GitHub upload
+
+1. Create a new empty GitHub repository named `Movie-Booking-System-LLD`.
+2. Extract this ZIP file.
+3. Open a terminal in the extracted project folder.
+4. Run:
 
 ```bash
 git init
 git add .
-git commit -m "Implement LRU Cache using LLD in Java"
+git commit -m "Build movie booking system using Java LLD"
 git branch -M main
-git remote add origin https://github.com/YOUR_USERNAME/LRU-Cache-LLD.git
+git remote add origin https://github.com/YOUR_USERNAME/Movie-Booking-System-LLD.git
 git push -u origin main
 ```
 
 Replace `YOUR_USERNAME` with your GitHub username.
 
-For later updates:
+For future updates:
 
 ```bash
 git add .
-git commit -m "Add tests or improve LRU cache"
+git commit -m "Improve movie booking system"
 git push
 ```
 
-## 11. Interview explanation
+## Future enhancements
 
-**What is LRU?**  
-LRU means Least Recently Used. When the cache reaches its capacity, it removes the entry that has not been accessed for the longest time.
-
-**Why HashMap and Doubly Linked List?**  
-The HashMap provides fast lookup, while the Doubly Linked List maintains usage order and supports O(1) removal and movement.
-
-**What happens during get?**  
-If the key exists, the node is moved to the front because it has just been used. Otherwise, the cache returns an empty result.
-
-**What happens during put?**  
-If the key exists, its value is updated and it becomes most recently used. Otherwise, a new node is added to the front. If capacity is exceeded, the tail node is removed.
-
-**What is the difference between basic and advanced?**  
-The advanced implementation synchronizes public operations and exposes cache hit, miss, eviction, and hit-rate statistics.
-
-## 12. Possible future improvements
-
-- Time-based expiration (TTL).
-- Configurable eviction policies.
-- Maximum memory/weight-based capacity.
-- Metrics integration.
-- Benchmarking under concurrent workloads.
-
----
-
-**Learning note:** This project implements the LRU algorithm manually for LLD practice. Java's built-in `LinkedHashMap` can also implement LRU behavior, but it is intentionally not used here so the HashMap + Doubly Linked List design is visible.
+- Search movies by city, language, and genre.
+- List multiple shows by date.
+- Temporary seat lock with expiry.
+- Real payment integration and refunds.
+- Database persistence using MySQL or MongoDB.
+- REST APIs using Spring Boot.
+- Admin and customer roles.
+- Notifications by email or SMS.
